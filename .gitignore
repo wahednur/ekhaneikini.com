@@ -1,0 +1,22 @@
+client/node_modules
+server/node_modules
+# Keep environment variables out of version control
+.env
+/prisma/migrations
+/generated/prisma
+/prisma/generated
+
+server/dist
+server/.env.local
+server/.prisma/client
+server/.prisma
+server/.vscode
+server/.DS_Store
+
+
+dist
+.env.local
+.prisma/client
+.prisma
+.vscode
+.DS_Store

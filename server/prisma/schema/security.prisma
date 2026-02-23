@@ -1,0 +1,130 @@
+model LoginHistory {
+      id     String @id
+      userId String
+      user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+      // Login Method
+      loginMethod LoginMethod
+      provider    AuthProviderType?
+
+      // Device Info
+      ipAddress  String?
+      userAgent  String?
+      deviceId   String?
+      deviceName String?
+      location   Json? // {country, city, lat, lon}
+
+      // Status
+      success       Boolean @default(true)
+      failureReason String?
+
+      // Session
+      sessionId       String?
+      sessionDuration Int? // In seconds
+
+      // Timestamps
+      loginAt  DateTime  @default(now())
+      logoutAt DateTime?
+
+      @@index([userId, loginAt])
+      @@index([loginMethod, loginAt])
+      @@index([ipAddress])
+      @@index([success])
+      @@map("login_histories")
+}
+
+model Session {
+      id     String @id
+      userId String
+      user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+      // Session Data
+      sessionToken String   @unique
+      expires      DateTime
+
+      // Device Info
+      ipAddress  String?
+      userAgent  String?
+      deviceInfo Json?
+
+      // Status
+      isActive Boolean @default(true)
+
+      // Timestamps
+      createdAt DateTime @default(now())
+      updatedAt DateTime @updatedAt
+
+      @@index([userId])
+      @@index([expires])
+      @@index([sessionToken])
+      @@map("sessions")
+}
+
+model RefreshToken {
+      id     String @id
+      userId String
+      user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+      token           String    @unique
+      expiresAt       DateTime
+      revokedAt       DateTime?
+      replacedByToken String?
+
+      // Device Info
+      ipAddress String?
+      userAgent String?
+
+      @@index([userId])
+      @@index([expiresAt])
+      @@map("refresh_tokens")
+}
+
+model MfaMethod {
+      id     String @id
+      userId String
+      user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+      methodType MfaType
+      secret     String?
+      isPrimary  Boolean @default(false)
+      isEnabled  Boolean @default(true)
+
+      // Backup codes
+      backupCodes String[]
+
+      // Metadata
+      lastUsed DateTime?
+      setupAt  DateTime  @default(now())
+
+      @@index([userId, methodType])
+      @@map("mfa_methods")
+}
+
+model AuditLog {
+      id String @id
+
+      // Actor
+      userId    String?
+      user      User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+      actorType String // "user", "system", "api"
+      actorId   String?
+
+      // Action
+      action       String // "login", "create", "update", "delete"
+      resourceType String // "User", "Order"
+      resourceId   String?
+
+      // Details
+      changes   Json? // {before: {}, after: {}}
+      metadata  Json?
+      ipAddress String?
+      userAgent String?
+
+      // Timestamps
+      timestamp DateTime @default(now())
+
+      @@index([userId, action])
+      @@index([resourceType, resourceId])
+      @@index([timestamp])
+      @@map("audit_logs")
+}

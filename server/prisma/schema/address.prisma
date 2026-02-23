@@ -1,0 +1,33 @@
+model Address {
+      id     String @id
+      userId String
+      user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+      // Address Details
+      addressType AddressType? @default(HOME)
+      line1       String?
+      line2       String?
+      city        String?
+      state       String?
+      postalCode  String?
+      country     String?      @default("Bangladesh")
+
+      // Geolocation
+      latitude  Float?
+      longitude Float?
+
+      // Status
+      isPrimary  Boolean? @default(false)
+      isVerified Boolean? @default(false)
+
+      // Metadata
+      label String?
+
+      // Timestamps
+      createdAt DateTime @default(now())
+      updatedAt DateTime @updatedAt
+
+      @@index([userId, isPrimary])
+      @@index([addressType])
+      @@map("addresses")
+}

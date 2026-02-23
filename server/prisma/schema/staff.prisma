@@ -1,0 +1,102 @@
+model Staff {
+      id     String @id
+      userId String @unique
+      user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+      role StaffRole?
+
+      // Employment Details
+      employeeNumber String?      @unique
+      employmentType EmployeeType
+      designation    String
+      department     String
+      reportingTo    String? // userId of manager
+      costCenter     String?
+
+      // Employment Dates
+      joinDate          DateTime
+      contractEndDate   DateTime?
+      terminationDate   DateTime?
+      terminationReason String?
+      terminationNote   String?
+
+      // Current Salary
+      currentSalary String? // Current salary only
+
+      // Benefits
+      benefits Json?
+
+      // Work Details
+      workLocation String?
+      workSchedule Json?
+      isRemote     Boolean @default(false)
+
+      // Status
+      employmentStatus EmploymentStatus @default(ACTIVE)
+
+      // Relations
+      salaryHistories SalaryHistory[]
+      staffDocuments  StaffDocument[]
+
+      // Timestamps
+      createdAt DateTime @default(now())
+      updatedAt DateTime @updatedAt
+
+      @@index([employeeNumber])
+      @@index([department])
+      @@index([employmentStatus])
+      @@map("staffs")
+}
+
+model SalaryHistory {
+      id      String @id
+      staffId String
+      staff   Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+      // Salary Details
+      salary        String
+      currency      String    @default("BDT")
+      salaryType    String? // "basic", "gross", "net"
+      effectiveFrom DateTime
+      effectiveTo   DateTime?
+
+      // Metadata
+      updatedBy String?
+      remarks   String?
+
+      // Timestamps
+      createdAt DateTime @default(now())
+      updatedAt DateTime @updatedAt
+
+      @@index([staffId])
+      @@index([effectiveFrom])
+      @@map("salary_histories")
+}
+
+model StaffDocument {
+      id      String @id
+      staffId String
+      staff   Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+      documentType DocumentType
+      fileName     String
+      fileUrl      String
+      mimeType     String
+      fileSize     Int
+
+      // Metadata
+      uploadedBy String?
+      verified   Boolean   @default(false)
+      verifiedBy String?
+      verifiedAt DateTime?
+
+      // Expiry for some documents
+      expiresAt DateTime?
+
+      // Timestamps
+      uploadedAt DateTime @default(now())
+
+      @@index([staffId])
+      @@index([documentType])
+      @@map("staff_documents")
+}

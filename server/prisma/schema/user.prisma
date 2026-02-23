@@ -1,0 +1,144 @@
+model User {
+  id String @id
+
+  // Authentication Methods
+  email    String? @unique
+  phone    String? @unique
+  password String?
+  role     Role    @default(USER)
+
+  // Verification System
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  verifiedBy      VerifiedBy? @default(NONE)
+  isVerified      Boolean     @default(false)
+
+  // Login Tracking
+  lastLoginAt        DateTime?
+  lastLoginIp        String?
+  lastLoginUserAgent String?
+
+  // Security
+  twoFactorEnabled Boolean          @default(false)
+  twoFactorMethod  TwoFactorMethod?
+  backupCodes      String[]
+
+  // Account Status
+  status              UserStatus @default(PENDING)
+  lockedUntil         DateTime?
+  failedLoginAttempts Int        @default(0)
+
+  // Subscribe
+  isSubscriber Boolean @default(false)
+
+  // Timestamps
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  passwordChangedAt DateTime?
+
+  // Relations
+  profile           Profile?
+  auths             AuthProvider[]
+  passwordHistories PasswordHistory[]
+  loginHistories    LoginHistory[]
+  addresses         Address[]
+  staffs            Staff?
+  sessions          Session[]
+  refreshTokens     RefreshToken[]
+  mfaMethods        MfaMethod[]
+  auditLogs         AuditLog[]
+
+  // Indexes
+  @@index([email, status])
+  @@index([phone, status])
+  @@index([lastLoginAt])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Profile {
+  id     String @id
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Personal Info
+  firstName   String?
+  lastName    String?
+  displayName String?
+  gender      Gender?
+  dateOfBirth DateTime?
+  bio         String?
+  language    String?   @default("en")
+  timezone    String?   @default("UTC")
+  avatar      String?
+
+  // Professional
+  title      String?
+  department String?
+  employeeId String?   @unique
+  hireDate   DateTime?
+
+  // Social
+  socialLinks Json?
+
+  // Contact
+  emergencyContact String?
+  emergencyName    String?
+
+  // Metadata
+  preferences Json?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([firstName, lastName])
+  @@index([employeeId])
+  @@map("profiles")
+}
+
+model AuthProvider {
+  id         String           @id
+  provider   AuthProviderType
+  providerId String
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Additional data
+  accessToken  String?
+  refreshToken String?
+  tokenExpires DateTime?
+
+  // Metadata
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, provider])
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@map("auth_providers")
+}
+
+model PasswordHistory {
+  id     String @id
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Password Details
+  password  String
+  salt      String?
+  algorithm String  @default("bcrypt")
+
+  // Metadata
+  changedAt  DateTime          @default(now())
+  changedBy  String?
+  changedVia PasswordChangeVia @default(SELF)
+
+  // Context
+  ipAddress String?
+  userAgent String?
+
+  @@index([userId, changedAt])
+  @@index([userId, password])
+  @@map("password_histories")
+}
